@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import cron from 'node-cron';
 import { Admin, Member } from './models.js';
 import { createToken, requireAdmin } from './auth.js';
@@ -11,6 +12,7 @@ import { sendWhatsApp } from './whatsapp.js';
 const app = express();
 const port = process.env.PORT || 5000;
 const plans = { Monthly: 1, '3 Months': 3, '6 Months': 6, Yearly: 12 };
+let memoryMongo;
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
 app.use(express.json());
 
@@ -67,7 +69,15 @@ async function runReminders() {
   for (const member of members) { const current = activeMembership(member); if (current?.endDate >= today && current.endDate <= inSevenDays) await sendWhatsApp({ phone: member.phone, name: member.name, type: 'expiry-reminder', expiryDate: current.endDate }); }
 }
 
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ms_fitness_gym').then(async () => {
+async function connectDatabase() {
+  if (process.env.MONGODB_URI) return mongoose.connect(process.env.MONGODB_URI);
+  memoryMongo = await MongoMemoryServer.create();
+  console.warn('No MONGODB_URI set: using a temporary local MongoDB instance. Data resets when the API stops.');
+  return mongoose.connect(memoryMongo.getUri('ms_fitness_gym'));
+}
+
+connectDatabase().then(async () => {
   await seedAdmin(); cron.schedule('0 9 * * *', () => runReminders().catch(console.error), { timezone: 'Asia/Kolkata' });
   app.listen(port, () => console.log(`MS Fitness API running at http://127.0.0.1:${port}`));
 }).catch(error => { console.error('MongoDB connection failed:', error.message); process.exit(1); });
+process.on('SIGTERM', () => memoryMongo?.stop());

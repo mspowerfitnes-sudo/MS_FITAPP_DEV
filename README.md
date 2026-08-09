@@ -10,7 +10,7 @@ This project contains a Vite/React customer site and admin dashboard, plus a Nod
    docker compose up -d mongo
    ```
 
-   Or set `MONGODB_URI` in `server/.env` to a MongoDB Atlas connection string.
+   Or set `MONGODB_URI` in `server/.env` to a MongoDB Atlas connection string. If no URI is set, the API automatically starts a temporary local MongoDB instance for testing; its data resets when the API stops.
 
 2. Copy `server/.env.example` to `server/.env` and set a strong `JWT_SECRET`.
 3. Install packages with `pnpm install`.
