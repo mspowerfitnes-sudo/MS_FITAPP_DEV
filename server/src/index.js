@@ -36,7 +36,7 @@ async function createMember(payload, renewedBy) {
   if (!plans[payload.plan]) throw Object.assign(new Error('Choose a valid membership plan.'), { status: 400 });
   if (await Member.exists({ phone })) throw Object.assign(new Error('A member already exists with this WhatsApp number. Use renewal instead.'), { status: 409 });
   const joinedAt = dateAtNoon(payload.joinedAt || new Date());
-  const member = await Member.create({ name: payload.name?.trim(), phone, email: payload.email?.trim(), goal: payload.goal, joinedAt, membershipHistory: [{ plan: payload.plan, startDate: joinedAt, endDate: endDateFor(joinedAt, payload.plan), renewedBy }] });
+  const member = await Member.create({ name: payload.name?.trim(), phone, email: payload.email?.trim(), gender: payload.gender, goal: payload.goal, joinedAt, membershipHistory: [{ plan: payload.plan, startDate: joinedAt, endDate: endDateFor(joinedAt, payload.plan), renewedBy }] });
   return member;
 }
 
@@ -52,6 +52,20 @@ app.post('/api/public/memberships', async (req, res, next) => {
 app.get('/api/members', requireAdmin, async (_, res) => { const members = await Member.find().sort({ joinedAt: -1 }); res.json({ members: members.map(serializeMember) }); });
 app.get('/api/members/:id', requireAdmin, async (req, res) => { const member = await Member.findById(req.params.id); if (!member) return res.status(404).json({ message: 'Member not found.' }); res.json({ member: serializeMember(member) }); });
 app.post('/api/members', requireAdmin, async (req, res, next) => { try { const member = await createMember(req.body, req.admin.sub); res.status(201).json({ member: serializeMember(member) }); } catch (error) { next(error); } });
+app.put('/api/members/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const member = await Member.findById(req.params.id); if (!member) return res.status(404).json({ message: 'Member not found.' });
+    const phone = normalizePhone(req.body.phone); if (phone.length !== 10) throw Object.assign(new Error('Enter a valid 10-digit WhatsApp number.'), { status: 400 });
+    const duplicate = await Member.exists({ phone, _id: { $ne: member._id } }); if (duplicate) throw Object.assign(new Error('Another member already has this WhatsApp number.'), { status: 409 });
+    member.name = req.body.name?.trim(); member.phone = phone; member.email = req.body.email?.trim(); member.gender = req.body.gender; member.goal = req.body.goal; member.joinedAt = dateAtNoon(req.body.joinedAt);
+    const current = activeMembership(member); if (req.body.plan && plans[req.body.plan] && current) current.plan = req.body.plan;
+    await member.save(); res.json({ member: serializeMember(member) });
+  } catch (error) { next(error); }
+});
+app.delete('/api/members/:id', requireAdmin, async (req, res) => {
+  const member = await Member.findByIdAndDelete(req.params.id); if (!member) return res.status(404).json({ message: 'Member not found.' });
+  res.status(204).end();
+});
 app.post('/api/members/:id/renewals', requireAdmin, async (req, res, next) => {
   try {
     if (!plans[req.body.plan]) throw Object.assign(new Error('Choose a valid membership plan.'), { status: 400 });
