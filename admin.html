@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | MS Fitness Gym</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin-fixes.css" />
+    <link rel="stylesheet" href="admin-enhancements.css" />
+  </head>
+  <body>
+    <section class="login-screen" id="loginScreen">
+      <a class="login-brand" href="index.html"><b>MS</b><span>FITNESS <em>GYM</em></span></a>
+      <div class="login-card"><p>SECURE STAFF AREA</p><h1>MEMBER<br /><i>COMMAND</i><br />CENTRE.</h1><form id="loginForm"><label>ADMIN EMAIL<input required type="email" name="email" placeholder="admin@msfitness.local" /></label><label>PASSWORD<input required type="password" name="password" placeholder="Enter your password" /></label><button type="submit">OPEN DASHBOARD <span>→</span></button></form><small>Demo: admin@msfitness.local / MSFitness@2026</small></div>
+    </section>
+    <main class="dashboard" id="dashboard" hidden>
+      <aside class="sidebar"><a class="sidebar-brand" href="index.html"><b>MS</b><span>FITNESS<br /><em>GYM</em></span></a><div class="gym-place"><small>GYM LOCATION</small><strong>RAYACHOTI</strong><span>Andhra Pradesh</span></div><nav><a class="active" href="#members">⌘ <span>MEMBERS</span></a><a href="index.html">↗ <span>VIEW WEBSITE</span></a></nav><button id="logoutBtn">← LOG OUT</button></aside>
+      <section class="workspace"><header class="dash-header"><div><p>MS FITNESS GYM · ADMINISTRATION</p><h1>GOOD DAY,<br /><i>ADMIN.</i></h1></div><div class="date-tile"><small>TODAY</small><strong id="todayDate"></strong></div></header><section class="stat-grid"><article><span class="stat-icon">◉</span><p>ACTIVE MEMBERS</p><strong id="activeCount">0</strong><small>with a current plan</small></article><article><span class="stat-icon red">◷</span><p>RENEWALS DUE</p><strong id="dueCount">0</strong><small>within the next 7 days</small></article><article><span class="stat-icon">◎</span><p>ALL MEMBERS</p><strong id="totalCount">0</strong><small>registered with MS Fitness</small></article></section><section class="attention" id="attention"></section><section class="members-area" id="members"><div class="table-panel"><header class="panel-heading"><div><p>MEMBER DIRECTORY</p><h2>ALL <i>MEMBERS</i></h2></div><label class="search">⌕ <input id="memberSearch" placeholder="Search name or mobile number" /></label></header><div class="table-head"><span>MEMBER</span><span>PLAN</span><span>EXPIRY</span><span>STATUS</span></div><div class="member-table" id="memberTable"></div></div><aside class="profile-panel" id="profilePanel"><div class="profile-empty"><span>◌</span><h3>MEMBER<br /><i>PROFILE</i></h3><p>Select a customer from the directory to see their full membership history and renewal options.</p></div></aside></section></section>
+    </main>
+    <button class="admin-add-button" id="addMemberBtn">+ ADD MEMBER</button>
+    <div class="member-modal" id="addMemberModal" hidden><section class="member-form-card" role="dialog" aria-modal="true" aria-labelledby="addMemberTitle"><button class="member-form-close" id="closeAddMember" aria-label="Close add member">×</button><p>STAFF REGISTRATION</p><h2 id="addMemberTitle">ADD A<br /><i>MEMBER.</i></h2><form id="addMemberForm"><div class="admin-field-row"><label>FULL NAME<input required name="name" placeholder="Customer full name" /></label><label>WHATSAPP NUMBER<input required name="phone" inputmode="numeric" minlength="10" placeholder="10-digit number" /></label></div><div class="admin-field-row"><label>DATE OF JOINING<input required type="date" name="joinedAt" id="adminJoiningDate" /></label><label>MEMBERSHIP<select required name="plan"><option value="Monthly">Monthly</option><option value="3 Months">3 Months</option><option value="6 Months">6 Months</option><option value="Yearly">Yearly</option></select></label></div><div class="admin-field-row"><label>EMAIL <small>(OPTIONAL)</small><input type="email" name="email" placeholder="customer@example.com" /></label><label>FITNESS GOAL<select name="goal"><option>General fitness</option><option>Weight loss</option><option>Muscle gain</option><option>Strength training</option></select></label></div><button class="save-member" type="submit">SAVE MEMBER →</button></form></section></div>
+    <div class="toast" id="toast"></div>
+    <script src="admin.js"></script>
+  </body>
+</html>
