@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import express from 'express';
@@ -8,6 +8,8 @@ import cron from 'node-cron';
 import { Admin, Member } from './models.js';
 import { createToken, requireAdmin } from './auth.js';
 import { sendWhatsApp } from './whatsapp.js';
+
+dotenv.config({ path: new URL('../.env', import.meta.url) });
 
 const app = express();
 const port = process.env.PORT || 5000;
