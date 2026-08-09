@@ -1,23 +1,41 @@
-# MS Fitness Gym — Rayachoti
+# MS Fitness Gym — React, Node.js & MongoDB
 
-A responsive, animation-led front-end MVP for MS Fitness Gym.
+This project contains a Vite/React customer site and admin dashboard, plus a Node.js/Express API backed by MongoDB.
 
-## Use it locally
+## Run locally
 
-Open `index.html` in a current desktop browser. The dedicated staff workspace is at `admin.html`. No build system is required.
+1. Start MongoDB with Docker:
 
-For registrations to appear in the dashboard reliably, serve both pages from the same local address rather than opening the files directly. From this folder, run `python -m http.server 4173`, then open `http://127.0.0.1:4173/`.
+   ```bash
+   docker compose up -d mongo
+   ```
 
-## Demo admin access
+   Or set `MONGODB_URI` in `server/.env` to a MongoDB Atlas connection string.
 
-- Email: `admin@msfitness.local`
-- Password: `MSFitness@2026`
+2. Copy `server/.env.example` to `server/.env` and set a strong `JWT_SECRET`.
+3. Install packages with `pnpm install`.
+4. In separate terminals, start the API and React app:
 
-The website stores registrations and renewals in the current browser's `localStorage`; it is a working demonstration of the intended customer and admin flows, not a production database.
+   ```bash
+   pnpm --filter server dev
+   pnpm --filter client dev
+   ```
 
-## Production work still required
+   Open `http://127.0.0.1:5173/`. The admin dashboard is at `/admin`.
 
-1. Move customers and membership history to a secure backend database.
-2. Replace the front-end demonstration login with server-side authentication and real administrator accounts.
-3. Connect an approved WhatsApp Business API provider (such as Meta Cloud API/Twilio) and a scheduled job to send registration and seven-day expiry reminders automatically.
-4. Set the true business phone number in `app.js` (`PHONE_NUMBER`) and add final pricing, address, photographs, privacy policy, and payment integration.
+## Core functionality
+
+- Customer registration for Monthly, 3 Months, 6 Months, and Yearly plans, with a date-of-joining field.
+- Duplicate WhatsApp-number protection at database level.
+- JWT-protected admin dashboard with search, membership history, manual member creation, and renewals.
+- Daily scheduled check for memberships expiring in seven days.
+- WhatsApp Cloud API adapter. Without credentials it safely logs a preview; set the WhatsApp variables in `server/.env` to send actual template messages.
+
+## Initial admin account
+
+The API creates the account from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when it starts for the first time. The development defaults are:
+
+- `admin@msfitness.local`
+- `MSFitness@2026`
+
+Change these before hosting.
