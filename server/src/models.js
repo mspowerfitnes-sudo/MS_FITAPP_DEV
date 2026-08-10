@@ -14,6 +14,7 @@ const memberSchema = new mongoose.Schema({
   email: { type: String, trim: true, lowercase: true, default: '' },
   gender: { type: String, enum: ['Male', 'Female', 'Other', 'Prefer not to say'], default: 'Prefer not to say' },
   goal: { type: String, default: 'General fitness' },
+  personalTrainerSubscribed: { type: Boolean, default: false },
   joinedAt: { type: Date, required: true },
   membershipHistory: { type: [membershipSchema], default: [] }
 }, { timestamps: true });
