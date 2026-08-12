@@ -14,6 +14,7 @@ dotenv.config({ path: new URL('../.env', import.meta.url) });
 const app = express();
 const port = process.env.PORT || 5000;
 const plans = { Monthly: 1, '3 Months': 3, '6 Months': 6, Yearly: 12 };
+const paymentModes = ['UPI', 'Cash'];
 let memoryMongo;
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
 app.use(express.json());
@@ -36,10 +37,11 @@ async function createMember(payload, renewedBy) {
   const phone = normalizePhone(payload.phone);
   if (phone.length !== 10) throw Object.assign(new Error('Enter a valid 10-digit WhatsApp number.'), { status: 400 });
   if (!plans[payload.plan]) throw Object.assign(new Error('Choose a valid membership plan.'), { status: 400 });
+  if (!paymentModes.includes(payload.paymentMode)) throw Object.assign(new Error('Choose UPI or Cash as the payment mode.'), { status: 400 });
   if (await Member.exists({ phone })) throw Object.assign(new Error('A member already exists with this WhatsApp number. Use renewal instead.'), { status: 409 });
   const joinedAt = dateAtNoon(payload.joinedAt || new Date());
   const personalTrainerSubscribed = payload.personalTrainerSubscribed === true || payload.personalTrainerSubscribed === 'true';
-  const member = await Member.create({ name: payload.name?.trim(), phone, email: payload.email?.trim(), gender: payload.gender, goal: payload.goal, personalTrainerSubscribed, joinedAt, membershipHistory: [{ plan: payload.plan, startDate: joinedAt, endDate: endDateFor(joinedAt, payload.plan), renewedBy }] });
+  const member = await Member.create({ name: payload.name?.trim(), phone, email: payload.email?.trim(), gender: payload.gender, goal: payload.goal, personalTrainerSubscribed, joinedAt, membershipHistory: [{ plan: payload.plan, startDate: joinedAt, endDate: endDateFor(joinedAt, payload.plan), paymentMode: payload.paymentMode, renewedBy }] });
   return member;
 }
 
@@ -52,7 +54,7 @@ app.post('/api/auth/login', async (req, res) => {
 app.post('/api/public/memberships', async (req, res, next) => {
   try { const member = await createMember(req.body); await sendWhatsApp({ phone: member.phone, name: member.name, type: 'welcome' }); res.status(201).json({ member: serializeMember(member) }); } catch (error) { next(error); }
 });
-app.get('/api/members', requireAdmin, async (_, res) => { const members = await Member.find().sort({ joinedAt: -1 }); res.json({ members: members.map(serializeMember) }); });
+app.get('/api/members', requireAdmin, async (_, res) => { const members = await Member.find().sort({ joinedAt: 1 }); res.json({ members: members.map(serializeMember) }); });
 app.get('/api/members/:id', requireAdmin, async (req, res) => { const member = await Member.findById(req.params.id); if (!member) return res.status(404).json({ message: 'Member not found.' }); res.json({ member: serializeMember(member) }); });
 app.post('/api/members', requireAdmin, async (req, res, next) => { try { const member = await createMember(req.body, req.admin.sub); res.status(201).json({ member: serializeMember(member) }); } catch (error) { next(error); } });
 app.put('/api/members/:id', requireAdmin, async (req, res, next) => {
@@ -62,6 +64,8 @@ app.put('/api/members/:id', requireAdmin, async (req, res, next) => {
     const duplicate = await Member.exists({ phone, _id: { $ne: member._id } }); if (duplicate) throw Object.assign(new Error('Another member already has this WhatsApp number.'), { status: 409 });
     member.name = req.body.name?.trim(); member.phone = phone; member.email = req.body.email?.trim(); member.gender = req.body.gender; member.goal = req.body.goal; member.personalTrainerSubscribed = req.body.personalTrainerSubscribed === true || req.body.personalTrainerSubscribed === 'true'; member.joinedAt = dateAtNoon(req.body.joinedAt);
     const current = activeMembership(member); if (req.body.plan && plans[req.body.plan] && current) current.plan = req.body.plan;
+    if (req.body.paymentMode && !paymentModes.includes(req.body.paymentMode)) throw Object.assign(new Error('Choose UPI or Cash as the payment mode.'), { status: 400 });
+    if (req.body.paymentMode && current) current.paymentMode = req.body.paymentMode;
     await member.save(); res.json({ member: serializeMember(member) });
   } catch (error) { next(error); }
 });
@@ -72,9 +76,10 @@ app.delete('/api/members/:id', requireAdmin, async (req, res) => {
 app.post('/api/members/:id/renewals', requireAdmin, async (req, res, next) => {
   try {
     if (!plans[req.body.plan]) throw Object.assign(new Error('Choose a valid membership plan.'), { status: 400 });
+    if (!paymentModes.includes(req.body.paymentMode)) throw Object.assign(new Error('Choose UPI or Cash as the payment mode.'), { status: 400 });
     const member = await Member.findById(req.params.id); if (!member) return res.status(404).json({ message: 'Member not found.' });
     const latest = activeMembership(member); const startDate = latest?.endDate > new Date() ? latest.endDate : dateAtNoon(req.body.joinedAt || new Date());
-    member.membershipHistory.push({ plan: req.body.plan, startDate, endDate: endDateFor(startDate, req.body.plan), renewedBy: req.admin.sub });
+    member.membershipHistory.push({ plan: req.body.plan, startDate, endDate: endDateFor(startDate, req.body.plan), paymentMode: req.body.paymentMode, renewedBy: req.admin.sub });
     await member.save(); res.json({ member: serializeMember(member) });
   } catch (error) { next(error); }
 });

@@ -4,6 +4,7 @@ const membershipSchema = new mongoose.Schema({
   plan: { type: String, enum: ['Monthly', '3 Months', '6 Months', 'Yearly'], required: true },
   startDate: { type: Date, required: true },
   endDate: { type: Date, required: true },
+  paymentMode: { type: String, enum: ['UPI', 'Cash'], required: true, default: 'Cash' },
   status: { type: String, default: 'Active' },
   renewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' }
 }, { _id: true });
